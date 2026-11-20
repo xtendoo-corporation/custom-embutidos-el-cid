@@ -1,0 +1,17 @@
+[Unit]
+Description=Puente bascula Baxtran XTI -> HTTP local
+After=network.target
+
+[Service]
+Type=simple
+# Ajustar usuario y rutas. El usuario debe pertenecer al grupo "dialout" (acceso a /dev/ttyUSB0).
+User=bascula
+Group=dialout
+WorkingDirectory=/opt/scale_bridge
+Environment=SCALE_ENV_FILE=/opt/scale_bridge/.env
+ExecStart=/opt/scale_bridge/venv/bin/python /opt/scale_bridge/scale_bridge.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

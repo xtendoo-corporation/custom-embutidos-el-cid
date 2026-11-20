@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_users_view_form_preferences_scale" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.scale</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='preferences_page']" position="inside">
+                <group string="Scale" name="scale_group">
+                    <field name="scale_bridge_url" readonly="0" placeholder="http://127.0.0.1:8765"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

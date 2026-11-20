@@ -1,0 +1,4 @@
+# Nombre fijo /dev/bascula para el adaptador USB-serie de la báscula (Prolific 067b:23a3),
+# aunque cambie de puerto USB (ttyUSB0, ttyUSB1...). Acceso para el grupo dialout.
+# Comprobar IDs propios: udevadm info -a -n /dev/ttyUSB0 | grep -E "idVendor|idProduct"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="067b", ATTRS{idProduct}=="23a3", SYMLINK+="bascula", GROUP="dialout", MODE="0660"

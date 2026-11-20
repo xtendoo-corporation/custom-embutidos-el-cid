@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="scale_weight_log_view_list" model="ir.ui.view">
+        <field name="name">scale.weight.log.list</field>
+        <field name="model">scale.weight.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date"/>
+                <field name="user_id"/>
+                <field name="product_id"/>
+                <field name="raw_weight"/>
+                <field name="tare"/>
+                <field name="net_weight"/>
+                <field name="value"/>
+                <field name="uom_id"/>
+                <field name="scale_state" optional="hide"/>
+                <field name="res_model" optional="hide"/>
+                <field name="res_id" optional="hide"/>
+                <field name="field_name" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="scale_weight_log_view_search" model="ir.ui.view">
+        <field name="name">scale.weight.log.search</field>
+        <field name="model">scale.weight.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="user_id"/>
+                <filter name="today" string="Today" domain="[('date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_day" string="Day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="scale_weight_log_action" model="ir.actions.act_window">
+        <field name="name">Scale Weighings</field>
+        <field name="res_model">scale.weight.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_scale_weight_log" name="Scale Weighings"
+              parent="stock.menu_warehouse_report" sequence="160"
+              action="scale_weight_log_action" groups="stock.group_stock_manager"/>
+</odoo>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="embutidos_scale_weight.ScaleWeightField">
+        <div class="o_scale_weight d-flex align-items-center gap-1">
+            <FloatField t-props="floatProps"/>
+            <button t-if="!props.readonly"
+                    type="button"
+                    class="o_scale_weight_btn btn btn-sm"
+                    t-att-class="{
+                        'btn-primary': state.status === 'idle',
+                        'btn-secondary': state.status === 'reading',
+                        'btn-warning': state.status === 'error',
+                        'btn-danger': state.status === 'offline',
+                    }"
+                    t-att-disabled="state.status === 'reading'"
+                    t-att-title="buttonTitle"
+                    t-on-click="onWeigh">
+                <i t-attf-class="fa #{state.status === 'reading' ? 'fa-spinner fa-spin' : (state.status === 'offline' ? 'fa-plug' : (state.status === 'error' ? 'fa-exclamation-triangle' : 'fa-balance-scale'))}"/>
+                <span class="ms-1" t-if="state.status === 'reading'">Reading...</span>
+                <span class="ms-1" t-elif="state.status === 'offline'">No connection</span>
+                <span class="ms-1" t-else="">Weigh</span>
+            </button>
+        </div>
+    </t>
+
+</templates>

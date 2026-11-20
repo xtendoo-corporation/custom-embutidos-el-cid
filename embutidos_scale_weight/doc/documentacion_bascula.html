@@ -1,0 +1,182 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Báscula Baxtran XTI en Odoo 19</title>
+<style>
+@page{size:A4;margin:18mm 16mm}
+body{font-family:"DejaVu Sans",Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#1d2433}
+h1{font-size:22pt;margin:0 0 4px;color:#0f3d6e} .sub{color:#5b6577;margin-bottom:18px}
+h2{font-size:14pt;color:#0f3d6e;border-bottom:2px solid #0f3d6e;padding-bottom:3px;margin:22px 0 8px;page-break-after:avoid}
+h3{font-size:11.5pt;margin:14px 0 4px;page-break-after:avoid}
+code,pre{font-family:"DejaVu Sans Mono",monospace;font-size:9pt}
+pre{background:#f1f4f8;border:1px solid #d5dbe5;border-radius:4px;padding:8px;white-space:pre-wrap;page-break-inside:avoid}
+code{background:#f1f4f8;padding:0 3px;border-radius:3px}
+table{border-collapse:collapse;width:100%;margin:6px 0;page-break-inside:auto} tr{page-break-inside:avoid}
+th,td{border:1px solid #c9d1de;padding:5px 7px;vertical-align:top;text-align:left;font-size:9.5pt}
+th{background:#e6edf6}
+.alto{background:#fde8e8}.medio{background:#fff3d6}.bajo{background:#e6f4e6}
+.box{border-left:4px solid #0f3d6e;background:#eef3fa;padding:6px 10px;margin:8px 0}
+.warn{border-left:4px solid #c0392b;background:#fdecea;padding:6px 10px;margin:8px 0}
+ol,ul{margin:4px 0 4px 20px;padding:0} li{margin:2px 0}
+</style></head><body>
+
+<h1>Báscula Baxtran XTI en Odoo 19</h1>
+<div class="sub">Documentación de instalación, configuración, pruebas y riesgos · Repo <code>custom-embutidos-el-cid</code> · módulo v19.0.1.1.0 · 20/11/2026</div>
+
+<h2>1. Qué hace y cómo funciona</h2>
+<p>Un botón <b>Pesar</b> junto a un campo numérico de Odoo lee el peso estable de la báscula conectada por RS232 al PC del usuario. No usa IoT Box y funciona en Community.</p>
+<p>El navegador no puede leer el puerto serie, por eso hay dos piezas:</p>
+<table><tr><th>Pieza</th><th>Dónde está</th><th>Función</th></tr>
+<tr><td><b>Puente</b> <code>scale_bridge/</code></td><td>En <b>cada PC</b> con báscula</td><td>Lee <code>/dev/ttyUSB0</code> (9600 8N1), guarda la última lectura y la sirve por HTTP en <code>127.0.0.1:8765</code>.</td></tr>
+<tr><td><b>Módulo Odoo</b> <code>embutidos_scale_weight</code></td><td>Servidor Odoo</td><td>Widget <code>scale_weight</code>. El navegador del usuario llama al puente y escribe el peso en el campo.</td></tr></table>
+<p>Flujo: usuario pulsa <i>Pesar</i> → el navegador pide <code>GET http://127.0.0.1:8765/peso/estable</code> → el puente espera una lectura estable <b>nueva</b> (letra <code>A</code> o <code>I</code>) → el widget escribe el valor. Si hay error o timeout, avisa y <b>no toca el campo</b>.</p>
+<div class="box"><b>Importante:</b> el puente se ejecuta en el PC del usuario, no en el servidor. «127.0.0.1» es siempre el propio PC de quien pulsa el botón. Cada puesto con báscula necesita su propio puente.</div>
+
+<h3>Funciones del módulo</h3>
+<table><tr><th>Función</th><th>Detalle</th></tr>
+<tr><td>Botón <b>Pesar</b> y atajo <b>Alt+B</b></td><td>Lee el peso estable y lo escribe. Solo aparece si el campo es editable. Estados: azul (listo), girando (leyendo), amarillo (error/timeout/lectura inválida), rojo (sin conexión). Un fallo avisa y no toca el campo.</td></tr>
+<tr><td>Unidad de medida</td><td>Convierte kg a la unidad de la línea (kg, g, lb…). Si la unidad no es de peso (unidades, docenas…) rechaza pesar con un aviso.</td></tr>
+<tr><td>Tara por producto</td><td>Campo <i>Scale Tare (kg)</i> en la ficha del producto; se resta del peso leído. Si el neto es ≤ 0 avisa y no escribe.</td></tr>
+<tr><td>Doble lectura estable</td><td>El puente exige N lecturas estables consecutivas e iguales (por defecto 2) antes de aceptar el peso.</td></tr>
+<tr><td>Registro de pesadas</td><td>Inventario → Informes → <i>Scale Weighings</i> (solo responsables de inventario): usuario, fecha, producto, lectura, tara, neto, valor escrito, código de estado.</td></tr>
+<tr><td>Marca «pesado con báscula»</td><td>Campo <code>scale_weighed</code> en movimientos y líneas de operación (columna opcional). Se pierde si después se cambia la cantidad a mano.</td></tr>
+<tr><td>URL por usuario</td><td>Preferencias del usuario → <i>Scale Bridge URL</i>; sustituye a la global (otro PC, puerto o báscula).</td></tr>
+<tr><td>Probar conexión</td><td>Ajustes → Inventario → <i>Scale Bridge</i> → botón <i>Test connection</i>.</td></tr>
+<tr><td>Botón en <i>Detalles</i></td><td>También en la cantidad por línea de operación (lotes).</td></tr></table>
+
+<h2>2. Requisitos</h2>
+<ul>
+<li>PC Linux con la báscula en <code>/dev/ttyUSB0</code> (adaptador PL2303), Python 3 y acceso a <code>sudo</code> para instalar.</li>
+<li>Báscula en protocolo TPV0 tipo A, modo continuo (TrAn1C).</li>
+<li>Odoo 19 con los módulos <code>web</code> y <code>stock</code>.</li>
+<li>Navegador Chrome, Edge o Firefox en ese PC (Safari no, ver riesgos).</li>
+</ul>
+
+<h2>3. Instalación paso a paso</h2>
+<h3>3.1 Puente en el PC de la báscula</h3>
+<p><b>Forma recomendada (Linux):</b></p>
+<pre>cd scale_bridge
+sudo ./install.sh --origins https://odoo.empresa.es --serial /dev/bascula
+curl http://127.0.0.1:8765/salud</pre>
+<p>El script es idempotente: copia a <code>/opt/scale_bridge</code>, crea el usuario <code>bascula</code> (grupo <code>dialout</code>), el entorno virtual, <code>.env</code> (sin pisar uno existente), la regla udev <code>/dev/bascula</code> y la unidad systemd, y arranca el servicio. Opciones: <code>--http-port</code>, <code>--prefix</code>, <code>--user</code>, <code>--no-systemd</code>, <code>--no-user</code>, <code>--no-udev</code>.</p>
+<div class="warn"><b>Probado:</b> copia, venv, generación de <code>.env</code> y su no sobrescritura (sin root). <b>No probado:</b> creación de usuario, regla udev real y unidad systemd. Revisa el resultado la primera vez.</div>
+<p><b>Forma manual</b> (equivalente):</p>
+<pre>sudo useradd -r -s /usr/sbin/nologin -G dialout bascula
+sudo mkdir -p /opt/scale_bridge
+sudo cp scale_bridge.py requirements.txt /opt/scale_bridge/
+cd /opt/scale_bridge
+sudo python3 -m venv venv &amp;&amp; sudo venv/bin/pip install -r requirements.txt
+sudo cp /ruta/repo/scale_bridge/.env.example .env &amp;&amp; sudo nano .env
+sudo chown -R bascula: /opt/scale_bridge
+sudo cp /ruta/repo/scale_bridge/scale-bridge.service /etc/systemd/system/
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl enable --now scale-bridge
+curl http://127.0.0.1:8765/salud</pre>
+<p>Edita <code>.env</code> (con <code>install.sh</code> ya viene generado):</p>
+<table><tr><th>Variable</th><th>Valor</th></tr>
+<tr><td><code>SCALE_SERIAL_PORT</code></td><td><code>/dev/ttyUSB0</code></td></tr>
+<tr><td><code>SCALE_HTTP_PORT</code></td><td><code>8765</code> (si lo cambias, cámbialo también en Odoo)</td></tr>
+<tr><td><code>SCALE_CONFIRMATIONS</code> / <code>SCALE_TOLERANCE</code></td><td><code>2</code> / <code>0.0</code>: lecturas estables consecutivas e iguales (±kg) necesarias para aceptar el peso. 1 = solo la letra de estado.</td></tr>
+<tr><td><code>SCALE_ALLOWED_ORIGINS</code></td><td><b>El origen exacto de tu Odoo</b>, sin barra final, p. ej. <code>https://odoo.empresa.es</code>. Varios separados por comas. Evita <code>*</code>.</td></tr></table>
+<p>El usuario del servicio debe estar en el grupo <code>dialout</code> para abrir el puerto.</p>
+
+<h3>3.2 Módulo en Odoo</h3>
+<ol>
+<li>El módulo está en el repo <code>custom-embutidos-el-cid</code>, carpeta <code>embutidos_scale_weight</code>. Despliega el repo como siempre.</li>
+<li><b>Haz una copia de seguridad de la base de datos</b> antes de instalar en producción.</li>
+<li>Actualiza la lista de aplicaciones e instala <i>Embutidos Scale Weight</i> (o <code>odoo -d BD -i embutidos_scale_weight --stop-after-init</code>).</li>
+<li>Ajustes → Inventario → <b>Scale Bridge</b>: comprueba la URL (por defecto <code>http://127.0.0.1:8765</code>). Esta URL es global para todos los usuarios, y es correcta si cada PC tiene su puente local.</li>
+<li>Recarga el navegador con <b>Ctrl+Shift+R</b>.</li>
+</ol>
+
+<h3>3.3 Tara, usuarios y otros ajustes</h3>
+<ul>
+<li><b>Tara:</b> ficha del producto → <i>Scale Tare (kg)</i> (peso del envase). Se resta al pesar.</li>
+<li><b>URL por usuario:</b> Preferencias → <i>Scale Bridge URL</i>, si el PC del usuario usa otro puerto u otra báscula.</li>
+<li><b>Nombre fijo del puerto:</b> <code>99-bascula.rules</code> crea <code>/dev/bascula</code> para el adaptador <code>067b:23a3</code> aunque cambie de puerto USB. Comprueba tus IDs con <code>udevadm info -a -n /dev/ttyUSB0 | grep -E "idVendor|idProduct"</code>.</li>
+<li><b>Windows (sin probar):</b> <code>SCALE_SERIAL_PORT=COM3</code>, <code>windows\run_bridge.bat</code> y <code>windows\install_task.ps1</code> (tarea al iniciar sesión).</li>
+</ul>
+<h3>3.4 Integración incluida</h3>
+<p>Columna <b>Cantidad</b> de las líneas del albarán (<code>stock.picking</code> → <code>move_ids</code>). Para usarlo en otro campo Float:</p>
+<pre>&lt;field name="mi_campo" widget="scale_weight"
+       options="{'timeout': 8, 'product_field': 'product_id', 'uom_field': 'product_uom_id'}"/&gt;</pre>
+<p>Integraciones incluidas: cantidad de la línea del albarán, y cantidad por línea de operación en el diálogo <i>Detalles</i> (vistas <code>stock.view_stock_move_line_operation_tree</code> y <code>stock.view_stock_move_line_detailed_operation_tree</code>). El botón solo aparece cuando el campo es editable. Los segundos de espera por defecto son 5.</p>
+
+<h2>4. Configuración del navegador (Odoo por HTTPS, puente por HTTP)</h2>
+<p>Si Odoo se sirve por HTTPS, el navegador hace una petición HTTP a localhost («contenido mixto»). Chrome, Edge y Firefox lo permiten para <code>127.0.0.1</code> y <code>localhost</code>.</p>
+<ul>
+<li>Usa siempre <code>http://127.0.0.1:PUERTO</code> o <code>http://localhost:PUERTO</code> como URL del puente. Una IP de la red local sería bloqueada.</li>
+<li>Chrome/Edge recientes pueden pedir permiso de «acceso a la red local» la primera vez: pulsa <b>Permitir</b>.</li>
+<li>Safari bloquea el contenido mixto aunque sea localhost: usa Chrome o Firefox, o pon un proxy HTTPS local con certificado de confianza.</li>
+</ul>
+<div class="warn"><b>No verificado:</b> el comportamiento exacto de cada navegador con HTTPS no se ha probado. En local se ha probado con Odoo por HTTP, donde funciona. Pruébalo en tu entorno HTTPS real antes de desplegar.</div>
+
+<h2>5. Pruebas</h2>
+<h3>5.1 Sin hardware (báscula simulada)</h3>
+<pre>cd scale_bridge
+python3 -m venv venv &amp;&amp; venv/bin/pip install -r requirements.txt
+socat pty,raw,echo=0,link=/tmp/ttyA pty,raw,echo=0,link=/tmp/ttyB &amp;
+venv/bin/python simulador.py /tmp/ttyB 1.250 &amp;
+SCALE_SERIAL_PORT=/tmp/ttyA SCALE_ALLOWED_ORIGINS='*' venv/bin/python scale_bridge.py</pre>
+<p>El simulador devuelve siempre el peso indicado (1,25), así que ese número no es el de la báscula real.</p>
+<h3>5.2 Con la báscula real</h3>
+<ol>
+<li><code>curl http://127.0.0.1:8765/salud</code> → <code>puerto_abierto</code> y <code>recibiendo_datos</code> en <code>true</code>.</li>
+<li><code>curl http://127.0.0.1:8765/peso</code> → compara con lo que marca la báscula. Prueba con varios pesos, y con un peso negativo (tara).</li>
+<li>En Odoo, abre un albarán con una línea confirmada y sin lotes, pulsa en <i>Cantidad</i> y luego en <b>Weigh</b>.</li>
+<li>Quita la báscula/puente y vuelve a pulsar: botón rojo, notificación y el campo sin cambios.</li>
+</ol>
+<h3>5.3 Tests automáticos</h3>
+<p>Puente (10 pruebas, sin hardware): <code>venv/bin/python -m unittest test_scale_bridge -v</code> en <code>scale_bridge/</code>. Módulo (12 tests):</p>
+<pre>odoo -d BD_PRUEBAS -i embutidos_scale_weight --test-tags /embutidos_scale_weight --stop-after-init</pre>
+<p>Cubren: conversión de unidades, tara, unidad incompatible, URL por usuario, marca de pesada, rutas y registro, y tres tours con <code>fetch</code> simulado (sin conexión, 408, lectura inestable, neto ≤ 0, tara, Alt+B, diálogo Detalles con lote, guardado y botón <i>Test connection</i>). Si el contenedor tiene <code>screencasts</code> activado, añade <code>--screencasts=</code>.</p>
+
+<h2>6. Riesgos y limitaciones</h2>
+<table><tr><th>Riesgo</th><th>Nivel</th><th>Detalle y qué hacer</th></tr>
+<tr class="bajo"><td><b>Productos con seguimiento por lotes</b></td><td>Bajo</td><td>El botón está en la cantidad de la línea del albarán y también en el diálogo <b>Detalles</b> (cantidad por línea de operación, con su lote). Para pesar cada lote por separado, abre <i>Detalles</i>, edita la cantidad de la línea y pulsa Pesar. Al abrir el diálogo, Odoo puede mostrar una línea vacía adicional: pesa sobre la línea del lote que corresponda.</td></tr>
+<tr class="medio"><td><b>Letra de estado deducida</b></td><td>Medio</td><td>Mitigado con la doble lectura estable (<code>SCALE_CONFIRMATIONS</code>), pero sigue siendo una deducción. Que <code>A</code>/<code>I</code> sean «estable» y <code>!</code>/<code>)</code> «inestable» es una deducción, no viene en el manual. Si hubiera otros códigos o fueran distintos, podría aceptarse un peso incorrecto o no aceptarse ninguno. Verifica con la báscula real en todos los estados. Constante <code>STABLE_STATES</code> en <code>scale_bridge.py</code>.</td></tr>
+<tr class="alto"><td><b>No es una medida legalmente válida</b></td><td>Alto</td><td>El peso se transcribe por software y el usuario puede editar el campo a mano. Si se usa para facturar por peso de forma regulada (metrología legal), no sustituye al ticket de la báscula homologada.</td></tr>
+<tr class="bajo"><td>Unidad de medida</td><td>Bajo</td><td>El widget convierte kg a la unidad de la línea y rechaza unidades que no son de peso. En Odoo 19 las unidades no tienen categoría: se considera «de peso» la que cuelga de la misma raíz que el kg. Una unidad personalizada creada fuera de ese árbol sería rechazada.</td></tr>
+<tr class="medio"><td>Tara mal configurada</td><td>Medio</td><td>La tara se resta en kg. Si un producto tiene una tara errónea, todos sus pesos saldrán mal. Revisa la ficha del producto; el registro de pesadas muestra lectura, tara y neto de cada pesada.</td></tr>
+<tr class="bajo"><td>Marca «pesado con báscula»</td><td>Bajo</td><td>Solo indica que la cantidad vino de la báscula y no se ha cambiado después. Si se sube la cantidad a mano, Odoo reparte la diferencia en otra línea: la línea pesada conserva la marca, el movimiento la pierde. No es una garantía legal.</td></tr>
+<tr class="medio"><td>Atajo Alt+B</td><td>Medio</td><td>Puede chocar con algún atajo del navegador o del sistema en otros idiomas/teclados. Si no responde, usa el botón.</td></tr>
+<tr class="medio"><td>Instalador, udev y Windows</td><td>Medio</td><td>Ver sección 3: parte de <code>install.sh</code> y todos los scripts de Windows no se han probado.</td></tr>
+<tr class="medio"><td>Orígenes CORS</td><td>Medio</td><td>Con <code>SCALE_ALLOWED_ORIGINS=*</code>, cualquier web abierta en ese PC puede leer el peso. Solo escucha en loopback, pero lista el origen exacto de Odoo.</td></tr>
+<tr class="medio"><td>HTTPS / navegador</td><td>Medio</td><td>Ver sección 4. Sin verificar en navegadores reales con HTTPS. Safari no funciona sin proxy.</td></tr>
+<tr class="medio"><td>Un puente por PC</td><td>Medio</td><td>Un puesto sin puente (o con puerto distinto) da «No connection». Un proceso del puente atiende una sola báscula: para varias, una instancia por báscula. Si hay puestos con puerto distinto, cada usuario pone su URL en Preferencias.</td></tr>
+<tr class="medio"><td>Permisos del puerto serie</td><td>Medio</td><td>Sin pertenecer al grupo <code>dialout</code>, el puente no abre <code>/dev/ttyUSB0</code>. Al desenchufar el adaptador puede cambiar de nombre (<code>ttyUSB1</code>); entonces conviene una regla udev con nombre fijo.</td></tr>
+<tr class="bajo"><td>Instalación en producción</td><td>Bajo</td><td>El módulo solo añade un parámetro de sistema, un campo de ajustes, dos vistas heredadas y un widget; no modifica datos. Aun así: copia de seguridad antes.</td></tr>
+<tr class="bajo"><td>Parámetro <code>noupdate</code></td><td>Bajo</td><td>La URL del puente se crea una vez y las actualizaciones del módulo no la pisan.</td></tr>
+</table>
+
+<h2>7. Qué se cambió en el entorno local de pruebas</h2>
+<div class="warn">Esto <b>no</b> forma parte del módulo ni debe llevarse a producción.</div>
+<ul>
+<li>Módulo instalado y actualizado (v19.0.1.1.0) en la base local <code>embutidos_cid_19</code>.</li>
+<li>La base local es una copia de producción con módulos instalados cuyo código no está en este entorno: <code>web_chatter_position</code>, <code>base_report_to_printer</code>, <code>partner_contact_address_default</code>, <code>sale_order_type</code>, <code>xtendoo_backup_url</code> y <code>xtendoo_invoice_import_gemini_ai</code>. Esto provocaba un error 500 al abrir Odoo.</li>
+<li>Para poder entrar se <b>desactivaron por SQL</b> dos vistas de <code>web_chatter_position</code> (<code>ir_ui_view</code> ids 2925 y 2926). Revertir: <code>update ir_ui_view set active=true where id in (2925,2926);</code></li>
+<li>Se crearon las recepciones de prueba <b>WH/IN/00192</b> (producto sin lote) y <b>WH/IN/00193</b> (CHORIZO CULAR, con lote).</li>
+<li>Se dio acceso a <code>/dev/ttyUSB0</code> con <code>setfacl</code> (se pierde al reiniciar o reconectar). Permanente: <code>sudo usermod -aG dialout $USER</code> y volver a iniciar sesión.</li>
+<li>El puente local corre en segundo plano con <code>scale_bridge/.env</code> (sin versionar, orígenes <code>localhost:19069</code>, <code>127.0.0.1:19069</code>, <code>localhost:8069</code>).</li>
+</ul>
+
+<h2>8. Solución de problemas</h2>
+<table><tr><th>Síntoma</th><th>Causa probable / qué hacer</th></tr>
+<tr><td>Botón rojo «No connection»</td><td>Puente parado, puerto distinto, origen no incluido en <code>SCALE_ALLOWED_ORIGINS</code> o bloqueo del navegador. Prueba <code>curl http://127.0.0.1:8765/salud</code> y mira F12 → Consola/Red.</td></tr>
+<tr><td>Botón amarillo «No stable weight»</td><td>La báscula no se estabilizó en el tiempo de espera, o no llegan datos. Revisa <code>journalctl -u scale-bridge</code>.</td></tr>
+<tr><td><code>/salud</code>: puerto_abierto false</td><td>Adaptador desconectado o sin permisos (<code>dialout</code>). El puente reconecta solo cada 3 s.</td></tr>
+<tr><td>No aparece el botón</td><td>La línea no está en modo edición, o falta recargar con Ctrl+Shift+R.</td></tr>
+<tr><td>El peso no coincide con el de la báscula</td><td>Comprueba que no se está usando el simulador (<code>SCALE_SERIAL_PORT</code>) y compara <code>curl .../peso</code> con la báscula.</td></tr>
+</table>
+
+<h2>9. Endpoints del puente</h2>
+<table><tr><th>Endpoint</th><th>Respuesta</th></tr>
+<tr><td><code>GET /peso</code></td><td><code>{"peso":0.386,"estable":true,"estado":"A","timestamp":…,"confirmaciones":5,"confirmada":true}</code>. <code>estable</code> = letra de estado; <code>confirmada</code> = N estables iguales seguidas. 503 si el puerto está cerrado o no hay datos recientes.</td></tr>
+<tr><td><code>GET /peso/estable?timeout=5</code></td><td>Espera una lectura <b>confirmada</b> nueva. 408 si no llega a tiempo.</td></tr>
+<tr><td><code>GET /salud</code></td><td>Estado del puerto y de la recepción de datos.</td></tr></table>
+
+<h2>10. Lo que no está hecho</h2>
+<table><tr><th>Mejora</th><th>Estado</th></tr>
+<tr><td>Botón de tara en la báscula</td><td>No. La tara es por producto y se resta por software. Poner a cero la báscula se hace en la propia báscula.</td></tr>
+<tr><td>Varias básculas en un solo proceso del puente</td><td>No. Se resuelve con una instancia por báscula y la URL por usuario.</td></tr>
+<tr><td>Integración en TPV, fabricación y conteos de inventario</td><td>No. El widget sirve para cualquier campo Float (sección 3.4), pero no se ha aplicado ni probado en esos flujos.</td></tr>
+<tr><td>Etiqueta con peso y lote al pesar</td><td>No. Requiere decidir formato e impresora.</td></tr>
+<tr><td>Pesar con el lector de códigos de barras</td><td>No. Existe el atajo Alt+B.</td></tr>
+<tr><td>Pruebas con HTTPS real, systemd/udev/usuario reales y Windows</td><td>No probado.</td></tr></table>
+</body></html>

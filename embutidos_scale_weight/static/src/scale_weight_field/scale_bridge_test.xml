@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="embutidos_scale_weight.ScaleBridgeTest">
+        <div class="o_scale_bridge_test mt-2">
+            <button type="button" class="btn btn-secondary btn-sm" t-att-disabled="state.busy" t-on-click="onTest">
+                <i class="fa" t-att-class="state.busy ? 'fa-spinner fa-spin' : 'fa-plug'"/> Test connection
+            </button>
+            <span t-if="state.ok !== null" class="ms-2"
+                  t-att-class="state.ok ? 'text-success' : 'text-danger'"
+                  t-esc="state.message"/>
+        </div>
+    </t>
+
+</templates>
