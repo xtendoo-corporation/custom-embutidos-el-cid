@@ -175,8 +175,33 @@ SCALE_SERIAL_PORT=/tmp/ttyA SCALE_ALLOWED_ORIGINS='*' venv/bin/python scale_brid
 <table><tr><th>Mejora</th><th>Estado</th></tr>
 <tr><td>Botón de tara en la báscula</td><td>No. La tara es por producto y se resta por software. Poner a cero la báscula se hace en la propia báscula.</td></tr>
 <tr><td>Varias básculas en un solo proceso del puente</td><td>No. Se resuelve con una instancia por báscula y la URL por usuario.</td></tr>
-<tr><td>Integración en TPV, fabricación y conteos de inventario</td><td>No. El widget sirve para cualquier campo Float (sección 3.4), pero no se ha aplicado ni probado en esos flujos.</td></tr>
+<tr><td>Integración en fabricación y conteos de inventario</td><td>No. El widget sirve para cualquier campo Float (sección 3.4), pero no se ha aplicado ni probado en esos flujos. El TPV está en la sección 11.</td></tr>
 <tr><td>Etiqueta con peso y lote al pesar</td><td>No. Requiere decidir formato e impresora.</td></tr>
 <tr><td>Pesar con el lector de códigos de barras</td><td>No. Existe el atajo Alt+B.</td></tr>
 <tr><td>Pruebas con HTTPS real, systemd/udev/usuario reales y Windows</td><td>No probado.</td></tr></table>
+
+<h2>11. Punto de venta (módulo <code>embutidos_scale_weight_pos</code>)</h2>
+<p>Cuando la báscula da un peso <b>estable y confirmado</b>, el TPV lo escribe como cantidad de la <b>línea seleccionada</b>, sin pulsar ningún botón. Es un módulo aparte que depende de <code>point_of_sale</code> y de <code>embutidos_scale_weight</code>.</p>
+<h3>Activación</h3>
+<p>Ajustes → Punto de venta → elegir el TPV → <i>Connected Devices</i> → <b>Scale Auto-weight</b>. Es un ajuste <b>por TPV</b>. Deja desactivada la <i>Electronic Scale</i> estándar de Odoo (IoT Box): abre su propia pantalla de báscula y chocaría con esta. El puente debe estar en el mismo equipo que el navegador del TPV.</p>
+<table><tr><th>Situación</th><th>Qué hace</th></tr>
+<tr><td>Línea seleccionada de un producto «To Weigh With Scale» y peso estable</td><td>Escribe <code>peso − tara</code> convertido a la unidad del producto.</td></tr>
+<tr><td>Línea de un producto normal</td><td>No toca nada.</td></tr>
+<tr><td>Peso inestable</td><td>Espera; no escribe.</td></tr>
+<tr><td>Peso ya aplicado y la báscula sigue igual</td><td>No lo reescribe, ni pisa una cantidad tecleada a mano.</td></tr>
+<tr><td>Peso distinto estable, o la báscula se vació y vuelve a haber peso</td><td>Lo aplica a la línea seleccionada.</td></tr>
+<tr><td>Peso estable sin producto a pesar seleccionado</td><td>Queda pendiente: se aplica al seleccionar uno (con el peso aún sobre la báscula).</td></tr>
+<tr><td>Neto ≤ 0 o unidad que no es de peso</td><td>Avisa una vez y no escribe.</td></tr>
+<tr><td>Puente caído o báscula sin datos</td><td>Avisa una vez y vuelve a avisar al recuperarse.</td></tr>
+<tr><td>Pantalla de pago/recibo u orden cerrada</td><td>No escribe.</td></tr></table>
+<p><b>Uso en caja:</b> pon el producto en la báscula → pulsa el producto en el TPV (la cantidad pasa al peso estable menos la tara) → retíralo; al vaciarse la báscula queda lista para el siguiente.</p>
+<h3>Riesgos y límites del TPV</h3>
+<table><tr><th>Riesgo</th><th>Nivel</th><th>Detalle</th></tr>
+<tr class="alto"><td><b>Cobro por un peso mal asignado</b></td><td>Alto</td><td>El peso se aplica solo a la línea seleccionada. Si la báscula aún tiene el producto anterior o se selecciona otra línea de pesar, se escribe el peso que haya. Hay que retirar el producto antes del siguiente. Revisa la cantidad antes de cobrar y el registro de pesadas.</td></tr>
+<tr class="medio"><td>Un peso se aplica una sola vez</td><td>Medio</td><td>Si se borra la cantidad o se cambia a mano y se quiere volver a pesar, hay que vaciar la báscula o cambiar el peso.</td></tr>
+<tr class="medio"><td>Solo productos «To Weigh With Scale»</td><td>Medio</td><td>No usa <code>is_weighed</code> de <code>embutidos_product</code>. En la base local hay 227 productos con <code>to_weight</code> y 141 con <code>is_weighed</code>: no coinciden. Revisa cuáles quieres que se pesen.</td></tr>
+<tr class="medio"><td>Equipo del puente</td><td>Medio</td><td>El TPV consulta <code>127.0.0.1</code>: el puente debe estar en el mismo PC que el navegador. No sirve para tablets sin puente propio.</td></tr>
+<tr class="medio"><td>Sin probar con la báscula real en el TPV</td><td>Medio</td><td>Probado con tour automático y el puente simulado. Pruébalo con la báscula real y con varios productos antes de usarlo en caja.</td></tr>
+<tr class="bajo"><td>Carga</td><td>Bajo</td><td>Una consulta local cada 500 ms mientras el TPV está abierto y visible.</td></tr></table>
+<p>Documentación y pruebas: <code>embutidos_scale_weight_pos/README.md</code>.</p>
 </body></html>

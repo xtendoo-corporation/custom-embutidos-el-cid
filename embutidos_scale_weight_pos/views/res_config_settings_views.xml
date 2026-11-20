@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_scale_weight_pos" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.scale.weight.pos</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_connected_devices_section']" position="inside">
+                <setting id="pos_scale_auto_weight" string="Scale Auto-weight"
+                         help="Writes the stable weight of the scale as the quantity of the selected line (products to weigh). Needs the local scale bridge.">
+                    <field name="pos_scale_auto_weight"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
