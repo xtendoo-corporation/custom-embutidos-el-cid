@@ -58,7 +58,7 @@
                     <!-- Datos del pedido y cliente -->
                     <div style="font-size:16px; text-align:left;">
                         <div style="margin-bottom:2px;">
-                            <strong>FACTURA SIMPLIFICADA:</strong> <span t-out="o.pos_reference or o.name"/>
+                            <strong>F. Simp:</strong> <span t-out="o.pos_reference or o.name"/>
                         </div>
                         <div style="margin-bottom:2px;">
                             <strong>FECHA:</strong>
