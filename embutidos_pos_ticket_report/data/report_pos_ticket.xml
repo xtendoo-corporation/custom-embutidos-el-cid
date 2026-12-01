@@ -145,7 +145,7 @@
                         </div>
                     </div>
                     <!-- Margen inferior para que el papel salga entero antes del corte -->
-                    <div style="height:18mm;"/>
+                    <div style="height:32mm;"/>
                     <!-- Marca final: evita que el driver recorte el margen en blanco -->
                     <div style="text-align:center; font-size:14px; line-height:1;">.</div>
                 </div>
