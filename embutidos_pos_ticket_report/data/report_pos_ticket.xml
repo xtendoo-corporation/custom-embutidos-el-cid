@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_pos_ticket_80mm" model="report.paperformat">
+        <field name="name">Ticket TPV 80mm</field>
+        <field name="format">custom</field>
+        <field name="page_width">80</field>
+        <field name="page_height">200</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">2</field>
+        <field name="margin_bottom">2</field>
+        <field name="margin_left">2</field>
+        <field name="margin_right">2</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_pos_ticket" model="ir.actions.report">
+        <field name="name">Ticket TPV</field>
+        <field name="model">pos.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">embutidos_pos_ticket_report.report_pos_ticket</field>
+        <field name="report_file">embutidos_pos_ticket_report.report_pos_ticket</field>
+        <field name="print_report_name">'Ticket_%s' % (object.pos_reference or object.name)</field>
+        <field name="paperformat_id" ref="paperformat_pos_ticket_80mm"/>
+        <field name="binding_model_id" ref="point_of_sale.model_pos_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_pos_ticket">
+        <t t-call="web.basic_layout">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="currency" t-value="o.currency_id"/>
+                <div class="page" style="font-family: monospace; font-size: 11px; width: 100%;">
+                    <div style="text-align:center;">
+                        <strong t-out="o.company_id.name"/><br/>
+                        <t t-if="o.company_id.street"><span t-out="o.company_id.street"/><br/></t>
+                        <t t-if="o.company_id.zip or o.company_id.city">
+                            <span t-out="o.company_id.zip"/> <span t-out="o.company_id.city"/><br/>
+                        </t>
+                        <t t-if="o.company_id.vat">NIF: <span t-out="o.company_id.vat"/><br/></t>
+                        <t t-if="o.company_id.phone">Tel: <span t-out="o.company_id.phone"/><br/></t>
+                        <t t-if="o.config_id.receipt_header">
+                            <span style="white-space:pre-line;" t-out="o.config_id.receipt_header"/>
+                        </t>
+                    </div>
+                    <hr style="border-top:1px dashed #000; margin:4px 0;"/>
+                    <div>
+                        Ticket: <span t-out="o.pos_reference or o.name"/><br/>
+                        Fecha: <span t-out="o.date_order" t-options="{'widget': 'datetime'}"/><br/>
+                        <t t-if="o.user_id">Atendido por: <span t-out="o.user_id.name"/><br/></t>
+                        <t t-if="o.partner_id">Cliente: <span t-out="o.partner_id.name"/><br/></t>
+                    </div>
+                    <hr style="border-top:1px dashed #000; margin:4px 0;"/>
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tbody>
+                            <t t-foreach="o.lines" t-as="line">
+                                <tr>
+                                    <td colspan="2" t-out="line.full_product_name or line.product_id.display_name"/>
+                                </tr>
+                                <tr>
+                                    <td style="padding-left:8px;">
+                                        <span t-out="line.qty" t-options="{'widget': 'float', 'precision': 3}"/>
+                                        x <span t-out="line.price_unit" t-options="{'widget': 'float', 'precision': 2}"/>
+                                        <t t-if="line.discount"> (-<span t-out="line.discount"/>%)</t>
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <span t-out="line.price_subtotal_incl"
+                                              t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <hr style="border-top:1px dashed #000; margin:4px 0;"/>
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tr>
+                            <td>Base imponible</td>
+                            <td style="text-align:right;">
+                                <span t-out="o.amount_total - o.amount_tax"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Impuestos</td>
+                            <td style="text-align:right;">
+                                <span t-out="o.amount_tax"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </td>
+                        </tr>
+                        <tr style="font-size:14px; font-weight:bold;">
+                            <td>TOTAL</td>
+                            <td style="text-align:right;">
+                                <span t-out="o.amount_total"
+                                      t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                            </td>
+                        </tr>
+                        <t t-foreach="o.payment_ids" t-as="pay">
+                            <tr>
+                                <td t-out="pay.payment_method_id.name"/>
+                                <td style="text-align:right;">
+                                    <span t-out="pay.amount"
+                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </table>
+                    <hr style="border-top:1px dashed #000; margin:4px 0;"/>
+                    <div style="text-align:center;">
+                        <t t-if="o.config_id.receipt_footer">
+                            <span style="white-space:pre-line;" t-out="o.config_id.receipt_footer"/><br/>
+                        </t>
+                        Gracias por su compra
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
