@@ -1,6 +1,7 @@
 /* global qz */
 import { patch } from "@web/core/utils/patch";
 import { rpc } from "@web/core/network/rpc";
+import { user } from "@web/core/user";
 import OrderPaymentValidation from "@point_of_sale/app/utils/order_payment_validation";
 
 let qzLoaded = null;
@@ -41,7 +42,7 @@ async function printViaQz(info, orderId) {
         model: "ir.actions.report",
         method: "get_qz_tray_data",
         args: [info.report_id, [orderId], "pdf", info.report_name],
-        kwargs: { data: {} },
+        kwargs: { data: {}, context: user.context },
     });
     let printerName = info.printer_name;
     const connectOpts = {};
@@ -82,7 +83,7 @@ patch(OrderPaymentValidation.prototype, {
                 model: "pos.order",
                 method: "get_ticket_print_info",
                 args: [order.id],
-                kwargs: {},
+                kwargs: { context: user.context },
             });
             if (!info || info.action !== "server" || !info.printer_id) {
                 return;
@@ -94,7 +95,7 @@ patch(OrderPaymentValidation.prototype, {
                     model: "ir.actions.report",
                     method: "print_document",
                     args: [[info.report_id], [order.id]],
-                    kwargs: {},
+                    kwargs: { context: user.context },
                 });
             }
         } catch (error) {

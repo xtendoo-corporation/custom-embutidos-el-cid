@@ -37,6 +37,11 @@ class PosOrder(models.Model):
         """Desglose de impuestos por grupo: [(nombre, base, cuota)]."""
         self.ensure_one()
         groups = {}
+        lang = (
+            self.env.context.get("lang")
+            or self.user_id.lang
+            or self.company_id.partner_id.lang
+        )
         for line in self.lines:
             taxes = line.tax_ids_after_fiscal_position
             if not taxes:
@@ -49,7 +54,7 @@ class PosOrder(models.Model):
                 partner=self.partner_id,
             )
             for tax_vals in res["taxes"]:
-                tax = self.env["account.tax"].browse(tax_vals["id"])
+                tax = self.env["account.tax"].with_context(lang=lang).browse(tax_vals["id"])
                 name = tax.tax_group_id.name or tax.name
                 key = (tax.tax_group_id.id, name)
                 entry = groups.setdefault(key, [name, 0.0, 0.0])
