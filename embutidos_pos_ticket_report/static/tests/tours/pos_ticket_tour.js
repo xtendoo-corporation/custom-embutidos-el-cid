@@ -27,7 +27,12 @@ function installQzMock() {
         printers: { find: async (name) => name },
         configs: { create: (printer) => ({ printer }) },
         print: async (config, data) => {
-            window.__qzPrints.push({ printer: config.printer, format: data[0].format });
+            window.__qzPrints.push({
+                printer: config.printer,
+                format: data[0].format,
+                type: data[0].type,
+                data: data[0].data,
+            });
         },
     };
 }
@@ -49,7 +54,13 @@ registry.category("web_tour.tours").add("embutidos_pos_ticket_report_tour", {
                 timeout: 15000,
                 run() {
                     const prints = window.__qzPrints || [];
-                    if (prints.length !== 1 || prints[0].printer !== "POS-80-TEST") {
+                    const ok =
+                        prints.length === 2 &&
+                        prints.every((p) => p.printer === "POS-80-TEST") &&
+                        prints[0].type === "pixel" &&
+                        prints[1].type === "raw" &&
+                        prints[1].data === "1D564200";
+                    if (!ok) {
                         throw new Error(`Impresiones QZ inesperadas: ${JSON.stringify(prints)}`);
                     }
                 },

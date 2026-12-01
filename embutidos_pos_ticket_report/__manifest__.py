@@ -8,7 +8,7 @@
     "website": "https://xtendoo.es",
     "license": "LGPL-3",
     "depends": ["point_of_sale", "base_report_to_printer_qztray"],
-    "data": ["data/report_pos_ticket.xml"],
+    "data": ["data/report_pos_ticket.xml", "views/ir_actions_report_views.xml"],
     "assets": {
         "point_of_sale._assets_pos": [
             "embutidos_pos_ticket_report/static/src/app/**/*",

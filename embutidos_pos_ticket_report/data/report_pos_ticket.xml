@@ -25,6 +25,7 @@
         <field name="paperformat_id" ref="paperformat_pos_ticket_80mm"/>
         <field name="binding_model_id" ref="point_of_sale.model_pos_order"/>
         <field name="binding_type">report</field>
+        <field name="qz_auto_cut" eval="True"/>
     </record>
 
     <template id="report_pos_ticket">

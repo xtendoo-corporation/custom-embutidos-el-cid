@@ -21,7 +21,11 @@ class PosOrder(models.Model):
         if not report or not order:
             return {}
         info = report.print_action_for_report_name(report.report_name)
-        info.update(report_id=report.id, report_name=report.report_name)
+        info.update(
+            report_id=report.id,
+            report_name=report.report_name,
+            auto_cut=report.qz_auto_cut,
+        )
         return info
 
     def _ticket_money(self, amount):

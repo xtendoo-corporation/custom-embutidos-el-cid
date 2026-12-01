@@ -62,6 +62,13 @@ async function printViaQz(info, orderId) {
             rasterize: true,
         });
         await qz.print(config, data);
+        if (info.auto_cut) {
+            // ESC/POS: GS V 66 0 = avanza hasta la posición de corte y corta.
+            const rawConfig = qz.configs.create(printer);
+            await qz.print(rawConfig, [
+                { type: "raw", format: "command", flavor: "hex", data: "1D564200" },
+            ]);
+        }
     } finally {
         await qz.websocket.disconnect();
     }
