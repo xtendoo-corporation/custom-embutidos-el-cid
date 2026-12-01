@@ -54,7 +54,14 @@ async function printViaQz(info, orderId) {
     }
     try {
         const printer = await qz.printers.find(printerName);
-        await qz.print(qz.configs.create(printer), data);
+        // Blanco y negro puro y más resolución: evita los huecos/grises
+        // claros que una térmica no llega a pintar.
+        const config = qz.configs.create(printer, {
+            colorType: "blackwhite",
+            density: 300,
+            rasterize: true,
+        });
+        await qz.print(config, data);
     } finally {
         await qz.websocket.disconnect();
     }

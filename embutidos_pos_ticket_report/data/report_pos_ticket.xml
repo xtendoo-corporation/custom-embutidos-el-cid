@@ -32,18 +32,18 @@
             <t t-foreach="docs" t-as="o">
                 <t t-set="company" t-value="o.company_id"/>
                 <t t-set="partner" t-value="o.partner_id"/>
-                <div class="page" style="font-family: 'Lucida Console', 'DejaVu Sans Mono', 'Liberation Mono', monospace; font-size: 16px; line-height: 1.2; width: 100%;">
+                <div class="page" style="font-family: 'Lucida Console', 'DejaVu Sans Mono', 'Liberation Mono', monospace; font-size:18px; line-height: 1.2; width: 94%; margin: 0 auto; font-weight: bold; color: #000;">
                     <!-- Logo y cabecera de la configuración del TPV -->
                     <div style="text-align:center;">
                         <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
                              style="max-width:85%; max-height:120px; margin-bottom:4px;"/>
-                        <div t-if="o.config_id.receipt_header" style="white-space:pre-line; font-size:14px;"
+                        <div t-if="o.config_id.receipt_header" style="white-space:pre-line; font-size:16px;"
                              t-out="o.config_id.receipt_header"/>
                     </div>
                     <!-- Datos de la empresa -->
                     <div style="text-align:center;">
                         <div style="margin-top:5px; margin-bottom:3px; font-weight:bold;" t-out="company.name"/>
-                        <div style="font-size:14px;">
+                        <div style="font-size:16px;">
                             <t t-if="company.street"><span t-out="company.street"/><br/></t>
                             <t t-if="company.street2"><span t-out="company.street2"/><br/></t>
                             <t t-if="company.zip or company.city">
@@ -53,9 +53,9 @@
                             <t t-if="company.vat"><span t-out="company.vat"/></t>
                         </div>
                     </div>
-                    <div style="border-top:1px dashed black; margin:4px 0;"/>
+                    <div style="border-top:2px dashed #000; margin:4px 0;"/>
                     <!-- Datos del pedido y cliente -->
-                    <div style="font-size:14px; text-align:left;">
+                    <div style="font-size:16px; text-align:left;">
                         <div style="margin-bottom:2px;">
                             <strong>FACTURA SIMPLIFICADA:</strong> <span t-out="o.pos_reference or o.name"/>
                         </div>
@@ -73,9 +73,9 @@
                             </div>
                         </t>
                     </div>
-                    <div style="border-top:1px dashed black; margin:4px 0;"/>
+                    <div style="border-top:2px dashed #000; margin:4px 0;"/>
                     <!-- Líneas -->
-                    <table style="width:100%; border-collapse:collapse; font-size:14px; table-layout:fixed;">
+                    <table style="width:100%; border-collapse:collapse; font-size:16px; table-layout:fixed;">
                         <thead>
                             <tr style="font-weight:bold;">
                                 <td style="width:56%; text-align:left;">Nombre</td>
@@ -93,31 +93,31 @@
                                         t-out="o._ticket_money(line.price_subtotal_incl)"/>
                                 </tr>
                                 <tr t-if="line.discount">
-                                    <td colspan="3" style="font-size:12px; padding-left:3px;">Dto. <span t-out="line.discount"/>%</td>
+                                    <td colspan="3" style="font-size:14px; padding-left:3px;">Dto. <span t-out="line.discount"/>%</td>
                                 </tr>
                                 <tr t-if="line.customer_note">
-                                    <td colspan="3" style="font-size:12px; font-style:italic; padding-left:3px;">[<span t-out="line.customer_note"/>]</td>
+                                    <td colspan="3" style="font-size:14px; font-style:italic; padding-left:3px;">[<span t-out="line.customer_note"/>]</td>
                                 </tr>
                             </t>
                         </tbody>
                     </table>
-                    <div style="border-top:1px dashed black; margin:4px 0;"/>
+                    <div style="border-top:2px dashed #000; margin:4px 0;"/>
                     <!-- Total y forma de pago -->
                     <table style="width:100%; border-collapse:collapse; margin:5px 0;">
-                        <tr style="font-size:22px; font-weight:bold;">
+                        <tr style="font-size:24px; font-weight:bold;">
                             <td style="text-align:right; width:60%;">TOTAL</td>
                             <td style="text-align:right;" t-out="o._ticket_money(o.amount_total)"/>
                         </tr>
                     </table>
-                    <div t-if="o.payment_ids" style="font-size:14px; text-align:center; margin:4px 0;">
+                    <div t-if="o.payment_ids" style="font-size:16px; text-align:center; margin:4px 0;">
                         <t t-foreach="o.payment_ids" t-as="pay">
                             Forma de pago: <span t-out="(pay.payment_method_id.name or '').lower()"/><br/>
                         </t>
                     </div>
-                    <div style="border-top:1px dashed black; margin:4px 0;"/>
+                    <div style="border-top:2px dashed #000; margin:4px 0;"/>
                     <!-- Desglose de impuestos -->
                     <t t-set="tax_details" t-value="o._ticket_tax_details()"/>
-                    <table t-if="tax_details" style="width:100%; border-collapse:collapse; font-size:14px; text-align:right;">
+                    <table t-if="tax_details" style="width:100%; border-collapse:collapse; font-size:16px; text-align:right;">
                         <thead>
                             <tr>
                                 <td style="width:34%;">Impuesto</td>
@@ -133,13 +133,13 @@
                             </tr>
                         </tbody>
                     </table>
-                    <div t-if="tax_details" style="border-top:1px dashed black; margin:4px 0;"/>
+                    <div t-if="tax_details" style="border-top:2px dashed #000; margin:4px 0;"/>
                     <!-- Pie -->
-                    <div style="font-size:14px; text-align:center; margin-top:5px;">
+                    <div style="font-size:16px; text-align:center; margin-top:5px;">
                         <div t-if="o.config_id.receipt_footer" style="white-space:pre-line; margin-bottom:3px;"
                              t-out="o.config_id.receipt_footer"/>
                         <div style="margin-bottom:3px;">Gracias por su visita</div>
-                        <div style="border-top:1px dashed black; margin:4px 0;"/>
+                        <div style="border-top:2px dashed #000; margin:4px 0;"/>
                         <div t-if="o._ticket_cashier()">
                             Atendido por: <span t-out="o._ticket_cashier()"/>
                         </div>
@@ -147,7 +147,7 @@
                     <!-- Margen inferior para que el papel salga entero antes del corte -->
                     <div style="height:32mm;"/>
                     <!-- Marca final: evita que el driver recorte el margen en blanco -->
-                    <div style="text-align:center; font-size:14px; line-height:1;">.</div>
+                    <div style="width:40%; margin:0 auto; border-top:3px solid #000;"/>
                 </div>
             </t>
         </t>
