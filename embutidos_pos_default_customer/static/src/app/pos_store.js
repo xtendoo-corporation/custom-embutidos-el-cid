@@ -6,4 +6,44 @@ patch(PosStore.prototype, {
     getDefaultPartnerId() {
         return this.config._default_partner_id || super.getDefaultPartnerId();
     },
+
+    _getEmbutidosDefaultPartner() {
+        const id = this.config._default_partner_id;
+        return id ? this.models["res.partner"].get(id) : null;
+    },
+
+    // @Override
+    createNewOrder(data = {}) {
+        const order = super.createNewOrder(...arguments);
+        const partner = this._getEmbutidosDefaultPartner();
+        if (partner && !order.partner_id) {
+            order.setPartner(partner);
+        }
+        return order;
+    },
+
+    // @Override
+    getEmptyOrder() {
+        const order = super.getEmptyOrder(...arguments);
+        // Pedidos vacíos ya existentes (restaurados/creados antes de configurar el cliente)
+        const partner = this._getEmbutidosDefaultPartner();
+        if (partner && order && !order.partner_id && order.isEmpty()) {
+            order.setPartner(partner);
+        }
+        return order;
+    },
+
+    // @Override
+    async afterProcessServerData() {
+        await super.afterProcessServerData(...arguments);
+        // Pedidos abiertos vacíos y sin cliente (restaurados al abrir la caja)
+        const partner = this._getEmbutidosDefaultPartner();
+        if (partner) {
+            for (const order of this.models["pos.order"].getAll()) {
+                if (!order.finalized && !order.isSynced && order.isEmpty() && !order.partner_id) {
+                    order.setPartner(partner);
+                }
+            }
+        }
+    },
 });
